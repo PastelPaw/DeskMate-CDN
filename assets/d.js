@@ -1,4 +1,4 @@
-/*! DeskMate 0.4.0-rc.25
+/*! DeskMate 0.4.0-rc.26
 MIT License
 
 Copyright (c) 2026 PastelPaw
@@ -184,12 +184,14 @@ function dmPaginate(el,items,{paged=true,kind='notes'}={}){
     for(const row of [...t.rows].slice(1))row.remove()
     paper.append(part)
     let cut=0
+    // On a phone the last two rows may run a little long, so they do not move to a sheet of their own.
+    const most=()=>narrow&&rest.length-cut<=2?limit*1.2:limit
     for(const row of rest){
      dest.append(row.cloneNode(true))
-     if(paper.offsetHeight>limit&&cut>0){dest.lastChild.remove();break}
+     if(paper.offsetHeight>most()&&cut>0){dest.lastChild.remove();break}
      cut++
     }
-    if((cut<2||paper.offsetHeight>limit)&&previous>1&&!fresh&&rest.length===table.rows.length-1){
+    if((cut<2||paper.offsetHeight>most())&&previous>1&&!fresh&&rest.length===table.rows.length-1){
      part.remove();add();paper.append(...nodes.slice(0,-1));return place([node],true)
     }
     if(rest.length-cut===1&&cut>2){dest.lastChild.remove();cut--}
@@ -1159,6 +1161,6 @@ function flowchart(kind, rows) {
       }
     }
   }
-  window.DeskMate = { version: '0.4.0-rc.25', render: render, run: run };
+  window.DeskMate = { version: '0.4.0-rc.26', render: render, run: run };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
