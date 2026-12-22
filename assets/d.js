@@ -1,4 +1,4 @@
-/*! DeskMate 0.4.0-rc.27
+/*! DeskMate 0.4.0-rc.28
 MIT License
 
 Copyright (c) 2026 PastelPaw
@@ -167,6 +167,18 @@ function dmPaginate(el,items,{paged=true,kind='notes'}={}){
   limit=height(sheet)
  }
  let count=0
+ // A drawing cannot continue on the next sheet. On a fixed-size sheet it gets a little smaller before it moves on and leaves a gap.
+ function shrink(node){
+  const svg=narrow?null:node.querySelector(':scope>:is(.fmap,.chart-scroll)>svg')
+  if(!svg||!svg.getClientRects().length)return false
+  const {width,height:tall}=svg.getBoundingClientRect(),fit=tall-(paper.offsetHeight-limit)
+  // A flow has larger text than a chart, so it can give up more.
+  if(fit<tall*(node.querySelector('.fmap')?.65:.8))return false
+  Object.assign(svg.style,{maxWidth:Math.floor(width*fit/tall)+'px',marginInline:'auto'})
+  if(paper.offsetHeight<=limit)return true
+  svg.style.maxWidth=svg.style.marginInline=''
+  return false
+ }
  function place(nodes,fresh=false){
   // A phone sheet has no fixed height, so a title with a short lead takes the next drawing along instead of standing alone.
   const room=narrow&&!nodes.at(-1).matches('table,:has(>table)')&&paper.offsetHeight<limit*.4?limit*1.4:limit
@@ -174,6 +186,7 @@ function dmPaginate(el,items,{paged=true,kind='notes'}={}){
   paper.append(...nodes)
   nodes.forEach(dmFit)
   if(paper.offsetHeight<=room)return
+  if(shrink(nodes.at(-1)))return
   const node=nodes.at(-1),table=node.matches('table')?node:node.querySelector(':scope>div>table')
   if(table&&table.rows.length>3){
    node.remove()
@@ -822,7 +835,7 @@ function flowchart(kind, rows) {
     for (const [r, s] of spine.entries()) {
       const [name, outs] = steps[s], question = outs.length > 1;
       const label = question ? wrap(name, 126, 112) : wrap(name, 144, 144);
-      const beside = r in sides ? wrap(steps[sides[r]][0], 78, 78) : [];
+      const beside = r in sides ? wrap(steps[sides[r]][0], 72, 72) : [];
       const down = r + 1 < spine.length ? outs.find(o => o[1] === spine[r + 1])[0] : '';
       if (!label || !beside || size(down) > (crowded(r) ? 35 : 90)) return null;
       const h = (question ? 34 : 24) + 20 * label.length, sh = beside.length ? 18 + 20 * beside.length : 0;
@@ -831,7 +844,7 @@ function flowchart(kind, rows) {
       y += Math.max(h, sh) + (down ? 48 : 32);
     }
     const height = y - 22;
-    if (height > 660) return null;
+    if (height > 720) return null;
 
     for (const [r, { top, mid, bottom, half, label, beside, down }] of at.entries()) {
       const outs = steps[spine[r]][1];
@@ -1161,6 +1174,6 @@ function flowchart(kind, rows) {
       }
     }
   }
-  window.DeskMate = { version: '0.4.0-rc.27', render: render, run: run };
+  window.DeskMate = { version: '0.4.0-rc.28', render: render, run: run };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
