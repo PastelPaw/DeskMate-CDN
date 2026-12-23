@@ -1,4 +1,4 @@
-/*! DeskMate 0.4.0-rc.37
+/*! DeskMate 0.4.0-rc.38
 MIT License
 
 Copyright (c) 2026 PastelPaw
@@ -98,6 +98,9 @@ function spaceHandwriting(root) {
 // items: the block nodes captured once from the first .paper, header excluded.
 // On narrow screens (the 620px layout break in notebook.css and page.css) a sheet is as tall as its content.
 const DM_NARROW='(max-width:620px)'
+// A phone held sideways is wider than that, but only about 300px of it is visible. It keeps the phone layout.
+// The screen is measured, not the window, because a chat widget starts out in a short frame on a PC too.
+function dmPhone(){return matchMedia(DM_NARROW).matches||Math.min(screen.width,screen.height)<=500}
 // Safari may end a line after the comma in 3,680, which reads as two numbers. Keep such a figure on one line.
 function dmFigures(root){
  const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),found=[]
@@ -113,7 +116,7 @@ function dmFigures(root){
 // When a table is wider than its page: break long tokens, then use smaller type, and break every word only as a last resort.
 function dmFit(root){
  for(const t of root.matches('table')?[root]:root.querySelectorAll('table')){
-  if(t.closest('.viz')&&!(matchMedia(DM_NARROW).matches&&t.closest('.compare,.matrix,.wbs')))continue
+  if(t.closest('.viz')&&!(dmPhone()&&t.closest('.compare,.matrix,.wbs')))continue
   const box=t.parentElement,s=getComputedStyle(box),room=box.clientWidth-parseFloat(s.paddingLeft)-parseFloat(s.paddingRight)+1
   t.classList.remove('snug','tight','swipe','end');t.querySelectorAll('.brk,.keep').forEach(c=>c.classList.remove('brk','keep'))
   // A short label such as "빈 칸" stays on one line while the table still fits.
@@ -124,7 +127,7 @@ function dmFit(root){
   for(const c of t.querySelectorAll('td,th'))if(c.textContent.split(/\s+/).some(w=>w.length>12))c.classList.add('brk')
   if(t.offsetWidth>room)t.classList.add('snug')
   if(t.offsetWidth<=room)continue
-  if(!matchMedia(DM_NARROW).matches){t.classList.add('tight');continue}
+  if(!dmPhone()){t.classList.add('tight');continue}
   // On a phone the table keeps its reading size and slides sideways under a fixed first column.
   t.classList.remove('snug');t.classList.add('swipe')
   t.querySelectorAll('td,th').forEach(c=>{c.classList.remove('brk');c.classList.toggle('keep',c.textContent.length<=12)})
@@ -159,14 +162,15 @@ function dmArrows(root){
 }
 function dmPaginate(el,items,{paged=true,kind='notes'}={}){
  items.forEach(dmUnbox);items.forEach(dmFigures)
- // A column too narrow for a landscape sheet stays in one flow, so no half-empty page is left behind.
- if(paged&&el.clientWidth<740)items=items.filter(n=>!n.matches('template[data-direction]'))
+ // A column too narrow for a landscape sheet, or any phone, stays in one flow, so no half-empty page is left behind.
+ if(paged&&(el.clientWidth<740||dmPhone()))items=items.filter(n=>!n.matches('template[data-direction]'))
  const pages=[],end=el.querySelector(':scope>footer')
  el.querySelectorAll(':scope>.sheet').forEach(node=>node.remove())
  let paper,limit,wide=false
- const narrow=matchMedia(DM_NARROW).matches
+ const narrow=dmPhone()
  function height(sheet){
   if(!paged)return Infinity
+  if(narrow)return 700
   const w=sheet.clientWidth
   return sheet.matches('.landscape')&&w>=740?Math.round(w/1.414):Math.max(700,Math.round(w*1.38))
  }
@@ -1119,7 +1123,7 @@ function flowchart(kind, rows) {
       cur = Math.max(0, Math.min(cur, n - 1));
       for (var i = 0; i < n; i++) sheets[i].classList.toggle('dm-on', i === cur);
       // A shorter sheet (landscape, last page) sits in the middle of the reserved space. Narrow screens reserve none.
-      if (paged && !matchMedia(DM_NARROW).matches) { sheets[cur].style.marginTop = ''; sheets[cur].style.marginTop = Math.max(0, (tall - sheets[cur].offsetHeight) / 2) + 'px'; }
+      if (paged && !dmPhone()) { sheets[cur].style.marginTop = ''; sheets[cur].style.marginTop = Math.max(0, (tall - sheets[cur].offsetHeight) / 2) + 'px'; }
       nav.querySelector('output').textContent = (cur + 1) + ' / ' + n;
       nav.firstChild.hidden = !paged;
       nav.querySelector('[data-go="-1"]').disabled = cur === 0;
@@ -1140,7 +1144,7 @@ function flowchart(kind, rows) {
       // On wide screens reserve the tallest sheet so turning pages never moves the buttons or the chat below.
       tall = 0; art.querySelectorAll(':scope>.sheet').forEach(function (s) { tall = Math.max(tall, s.offsetHeight); });
       show();
-      if (art.classList.contains('dm-paged') && !matchMedia(DM_NARROW).matches) art.style.minHeight = (tall + nav.offsetHeight + 12) + 'px';
+      if (art.classList.contains('dm-paged') && !dmPhone()) art.style.minHeight = (tall + nav.offsetHeight + 12) + 'px';
     }
     nav.onclick = function (e) {
       var b = e.target.closest('button'); if (!b) return;
@@ -1194,6 +1198,6 @@ function flowchart(kind, rows) {
       }
     }
   }
-  window.DeskMate = { version: '0.4.0-rc.37', render: render, run: run };
+  window.DeskMate = { version: '0.4.0-rc.38', render: render, run: run };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
