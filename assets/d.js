@@ -1,4 +1,4 @@
-/*! DeskMate 0.4.0-rc.41
+/*! DeskMate 0.4.0-rc.42
 MIT License
 
 Copyright (c) 2026 PastelPaw
@@ -1198,6 +1198,6 @@ function flowchart(kind, rows) {
       }
     }
   }
-  window.DeskMate = { version: '0.4.0-rc.41', render: render, run: run };
+  window.DeskMate = { version: '0.4.0-rc.42', render: render, run: run };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
 })();
